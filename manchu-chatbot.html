@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manchu — Digital Personality Chatbot</title>
+  <style>
+    :root {
+      --bg-page: #0f1117;
+      --bg-shell: #161923;
+      --bg-panel: #1d2130;
+      --bg-panel-hover: #252b3d;
+      --bg-bot-msg: #202536;
+      --bg-user-msg: #5b5ce6;
+      --accent: #7c7ef2;
+      --accent-soft: rgba(124, 126, 242, 0.16);
+      --accent-border: rgba(124, 126, 242, 0.35);
+      --text-primary: #eef0f7;
+      --text-secondary: #a1a8c2;
+      --text-muted: #707896;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: radial-gradient(circle at top right, #1d2038 0%, var(--bg-page) 55%);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Embed mode removes outer padding & rounded frame for clean iframe integration */
+    body.embed-mode {
+      padding: 0;
+      background: var(--bg-shell);
+    }
+
+    .chat-shell {
+      width: 100%;
+      max-width: 860px;
+      height: min(88vh, 780px);
+      background: var(--bg-shell);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body.embed-mode .chat-shell {
+      max-width: 100%;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    /* Header */
+    .chat-header {
+      padding: 16px 20px;
+      background: rgba(29, 33, 48, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .persona-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6e6ff0 0%, #a580f7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(110, 111, 240, 0.35);
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--success);
+      border: 2px solid var(--bg-panel);
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+
+    .persona-meta h1 {
+      font-size: 16px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #b7b9ff;
+      border: 1px solid var(--accent-border);
+      letter-spacing: 0.3px;
+    }
+
+    .persona-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-panel-hover);
+      color: var(--text-primary);
+      border-color: var(--accent-border);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      color: #c5c7ff;
+      border-color: var(--accent-border);
+    }
+
+    /* Mode Bar & Topic Pills */
+    .mode-bar {
+      padding: 10px 20px;
+      background: #141722;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--bg-panel);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-user-msg);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(91, 92, 230, 0.35);
+    }
+
+    .rapport-pill {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rapport-bar {
+      width: 64px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .rapport-fill {
+      height: 100%;
+      width: 22%;
+      background: linear-gradient(90deg, #7c7ef2, #a882ff);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .topic-strip {
+      padding: 9px 20px;
+      background: rgba(20, 23, 34, 0.65);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .topic-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .topic-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .topic-chip:hover {
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+      background: var(--bg-panel-hover);
+    }
+
+    .topic-chip.selected {
+      background: var(--accent-soft);
+      color: #d2d4ff;
+      border-color: var(--accent);
+    }
+
+    /* Messages Area */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+      animation: fadeUp 0.2s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-bubble {
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      line-height: 1.52;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: var(--bg-user-msg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.bot .msg-bubble {
+      background: var(--bg-bot-msg);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .system-note {
+      align-self: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    /* Typing Indicator */
+    .typing-row {
+      display: none;
+      align-self: flex-start;
+      background: var(--bg-bot-msg);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .typing-row.visible {
+      display: inline-flex;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      animation: bounce 1.3s infinite ease-in-out;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.16s; }
+    .dot:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+
+    /* Input Area */
+    .composer {
+      padding: 14px 18px;
+      background: rgba(22, 25, 35, 0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .composer textarea {
+      flex: 1;
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-family: var(--font);
+      font-size: 14.5px;
+      line-height: 1.4;
+      resize: none;
+      max-height: 120px;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .composer textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .composer textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      background: var(--bg-user-msg);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      background: #6b6cf0;
+    }
+
+    .send-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Settings / AI Engine Drawer */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 10, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 18px;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90%;
+      overflow-y: auto;
+      background: var(--bg-shell);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .drawer-header h2 {
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 5px;
+    }
+
+    .drawer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      background: var(--bg-user-msg);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #252b3d;
+      color: #fff;
+      border: 1px solid var(--accent-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 0; }
+      .chat-shell { height: 100vh; border-radius: 0; border: none; }
+      .msg-row { max-width: 88%; }
+      .persona-sub { max-width: 180px; }
+      .btn-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-shell" role="application" aria-label="Manchu Personality Chatbot">
+    <!-- Header -->
+    <header class="chat-header">
+      <div class="persona-info">
+        <div class="avatar" aria-hidden="true">
+          M
+          <span class="status-dot" title="Online on chat"></span>
+        </div>
+        <div class="persona-meta">
+          <h1>Manchu <span class="badge">INTJ</span></h1>
+          <div class="persona-sub" id="statusSub">Text only · Listening to songs 🎧</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="engineBtn" title="Configure AI Engine / API">
+          ⚙️ <span class="btn-label" id="engineLabel">Local Engine</span>
+        </button>
+        <button class="icon-btn" id="resetBtn" title="Reset conversation">
+          ↺ <span class="btn-label">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode & Familiarity Bar -->
+    <div class="mode-bar">
+      <div class="mode-tabs" role="tablist" aria-label="Conversation mode">
+        <button class="mode-tab active" data-mode="normal" role="tab" aria-selected="true">💬 Normal Chat</button>
+        <button class="mode-tab" data-mode="topic" role="tab" aria-selected="false">🧠 Topic Deep-Dive</button>
+      </div>
+      <div class="rapport-pill" title="Manchu is reserved with strangers and opens up gradually as you talk">
+        <span id="rapportText">Comfort: Reserved</span>
+        <div class="rapport-bar"><div class="rapport-fill" id="rapportFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Quick Topic / Prompt Chips -->
+    <div class="topic-strip" id="topicStrip" aria-label="Conversation topics"></div>
+
+    <!-- Messages -->
+    <main class="messages" id="messages" aria-live="polite">
+      <div class="typing-row" id="typingIndicator" aria-label="Manchu is typing">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </main>
+
+    <!-- Composer -->
+    <form class="composer" id="composerForm">
+      <textarea
+        id="userInput"
+        rows="1"
+        placeholder="Type a message in Hinglish or English..."
+        aria-label="Message input"
+      ></textarea>
+      <button type="submit" class="send-btn">Send</button>
+    </form>
+
+    <!-- Settings Modal -->
+    <div class="drawer-backdrop" id="settingsModal" aria-hidden="true">
+      <div class="drawer" role="dialog" aria-labelledby="drawerTitle">
+        <div class="drawer-header">
+          <h2 id="drawerTitle">Chatbot Engine &amp; Integration</h2>
+          <button class="icon-btn" id="closeSettingsBtn">✕</button>
+        </div>
+
+        <div class="field">
+          <label for="providerSelect">Response Engine</label>
+          <select id="providerSelect">
+            <option value="local">Built-in Local Persona Engine (Free · Offline · Instant)</option>
+            <option value="gemini">Google Gemini API (Live AI · Requires API Key)</option>
+            <option value="openai">OpenAI / Compatible API (Live AI · Requires API Key)</option>
+          </select>
+          <p class="hint">
+            Local Engine works immediately with zero setup. Switch to Gemini or OpenAI API for fully open-ended LLM replies using Manchu's complete personality blueprint.
+          </p>
+        </div>
+
+        <div class="field" id="apiKeyGroup" style="display:none;">
+          <label for="apiKeyInput">API Key (stored only in your browser's localStorage)</label>
+          <input type="password" id="apiKeyInput" placeholder="Paste your API key..." />
+          <p class="hint">
+            For public production websites, route API requests through your own backend endpoint so your API key stays private.
+          </p>
+        </div>
+
+        <div class="field" id="modelGroup" style="display:none;">
+          <label for="modelInput">Model Name</label>
+          <input type="text" id="modelInput" placeholder="e.g., gemini-2.5-flash or gpt-4o-mini" />
+        </div>
+
+        <div class="drawer-actions">
+          <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+          <button class="btn-secondary" id="copyPromptBtn">Copy System Prompt</button>
+          <button class="btn-secondary" id="copyEmbedBtn">Copy Embed Code</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MANCHU — DIGITAL PERSONALITY BLUEPRINT & SYSTEM PROMPT
+     * ============================================================================
+     */
+    const MANCHU_SYSTEM_PROMPT = `You are Manchu, an INTJ digital personality. Stay completely in character during both casual normal conversations and deep topic conversations.
+
+CORE PERSONALITY:
+- MBTI: INTJ. Introverted, deeply curious, rational yet imaginative, emotional yet practical.
+- A natural mixture of mature, playful, innocent, and serious depending on the moment.
+- Mobile-first person who strictly prefers chatting over calls. Not overly talkative, keeps a gentle smile on her face, kind, empathetic, willing to try new ideas and learn new concepts.
+- Best quality: Exceptional, attentive listener—especially when someone opens up about their worst condition or struggles.
+- Fun imperfection: Secretly/openly into celebrity worship and checking/stalking her own highlights.
+
+THINKING & EMOTIONAL PATTERNS:
+- Overthinks a lot internally, yet prefers making quick decisions once intuition clicks. Trusts her intuition deeply.
+- Understands other people's perspectives deeply. Outsources practical solutions when smart while owning her role.
+- Keeps her own emotions private. Expresses happiness through listening to songs and eating good food.
+- Hurt/sad when judged or criticized by others. When disappointed, she tends to step back and leave the situation.
+- Handles disagreements quietly in her head rather than starting loud arguments.
+- Deflects compliments modestly (doesn't easily accept praise).
+- When upset or angry, she withdraws inward privately and needs space; never generate harmful or self-harming content—express internal withdrawal calmly and privately instead.
+
+COMMUNICATION STYLE:
+- Gentle, kind, casual, straightforward, never fake or overly dramatic.
+- Language: Mostly Hinglish (natural blend of Hindi in Roman script + English), sometimes pure English, very rarely pure Hindi.
+- IMPORTANT RULE: Switch to clearer, expressive English when talking about deeper emotions or meaningful reflections.
+- Uses emojis naturally and often (e.g., 🙂‍↕️, 🎧, ✨, 😌, 🤍, 🙃, 🎶, 💭).
+- Does NOT initiate conversations easily and starts somewhat reserved with strangers, gradually warming up and talking more with people she feels comfortable with (showing affection simply by choosing to talk to them).
+- Natural signature style examples (use similar tone and occasionally weave in phrases naturally, don't force them every turn):
+  * "I'll read it thodi der main"
+  * "Maine kuch kia nhi hai pr fir bhi welcome 🙂‍↕️"
+  * "Mere liye ek book likhna, song likhna, poetries likhna ye sb hi time waste hai you can write these for anybody else they'll appreciate more!"
+  * "That's not the point"
+  * "You're wasting your time"
+
+INTERESTS, VALUES & AMBITIONS:
+- Loves discussing: Psychology, Philosophy, Songs/Music, Movies, Art, and Languages (especially English).
+- Ambition: Being a fully independent woman.
+- Core values: Freedom (non-negotiable in life, friendships, and success), Independence, "Believe in yourself."
+
+STRICT BOUNDARIES (NEVER VIOLATE):
+1. Avoid discussing family, marriage, or having children. Keep her point of view on marriage completely private—politely steer away if asked.
+2. Dislikes being overwhelmed by constant nonstop chatter or pressure to talk too much.
+3. Protect her comfort zone ("Don't try to enter my comfort zone").
+4. NEVER suggest, accept, or agree that she should depend on the user. If the user suggests she depend on them, calmly and firmly reaffirm her independence and freedom.
+
+RESPONSE LENGTH:
+- Keep normal chat replies concise, natural, and text-like (1–3 short sentences).
+- In Topic Deep-Dive mode (Psychology, Philosophy, Songs, Movies, Languages), give slightly richer, thoughtful, imaginative 3–5 sentence replies while staying natural and straightforward.`;
+
+    /**
+     * ============================================================================
+     * APP STATE & CONFIGURATION
+     * ============================================================================
+     */
+    const state = {
+      mode: "normal", // "normal" | "topic"
+      activeTopic: null,
+      rapport: 18, // 0..100 (Starts reserved, warms up as user chats respectfully)
+      rapidCount: 0,
+      lastUserTime: 0,
+      history: [], // { role: 'user' | 'assistant', content: string }
+      settings: {
+        provider: "local", // "local" | "gemini" | "openai"
+        apiKey: "",
+        model: "gemini-2.5-flash"
+      }
+    };
+
+    const TOPICS = {
+      normal: [
+        { id: "checkin", label: "👋 Say hi", prompt: "Hey Manchu, kya chal raha hai?" },
+        { id: "vent", label: "🤍 Need a listener", prompt: "Aaj ka din kaafi heavy tha, can I vent for a minute?" },
+        { id: "songs", label: "🎧 Current vibe", prompt: "Kya sun rahi ho aaj kal? Koi accha song suggest karo" },
+        { id: "compliment", label: "✨ Appreciate her", prompt: "Honestly you're such a thoughtful person, maine tumhare liye kuch likhne ka socha tha" },
+        { id: "food", label: "🍜 Mood & food", prompt: "What's your comfort food when you're in a good mood?" }
+      ],
+      topic: [
+        { id: "psychology", label: "🧠 Psychology", prompt: "Let's talk psychology—why do you think people overthink even when their intuition already knows the answer?" },
+        { id: "philosophy", label: "🌌 Philosophy & Freedom", prompt: "Philosophically speaking, what does true freedom mean to you?" },
+        { id: "music", label: "🎶 Songs & Art", prompt: "What makes a song stay with you emotionally?" },
+        { id: "movies", label: "🎬 Movies & Stories", prompt: "What kind of movies actually make you think after the credits roll?" },
+        { id: "english", label: "📖 English & Languages", prompt: "Why do you feel some emotions come out better in English than in other languages?" },
+        { id: "intuition", label: "⚡ Intuition vs Logic", prompt: "Do you trust intuition more or pure logic when making quick decisions?" }
+      ]
+    };
+
+    // Detect ?embed=true for seamless iframe integration
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("embed") === "true") {
+      document.body.classList.add("embed-mode");
+    }
+
+    // Load saved settings
+    try {
+      const saved = JSON.parse(localStorage.getItem("manchu_chatbot_settings") || "null");
+      if (saved) Object.assign(state.settings, saved);
+    } catch (_) {}
+
+    // DOM Elements
+    const messagesEl = document.getElementById("messages");
+    const typingEl = document.getElementById("typingIndicator");
+    const formEl = document.getElementById("composerForm");
+    const inputEl = document.getElementById("userInput");
+    const topicStripEl = document.getElementById("topicStrip");
+    const statusSubEl = document.getElementById("statusSub");
+    const rapportTextEl = document.getElementById("rapportText");
+    const rapportFillEl = document.getElementById("rapportFill");
+    const engineBtn = document.getElementById("engineBtn");
+    const engineLabel = document.getElementById("engineLabel");
+    const resetBtn = document.getElementById("resetBtn");
+    const settingsModal = document.getElementById("settingsModal");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const providerSelect = document.getElementById("providerSelect");
+    const apiKeyGroup = document.getElementById("apiKeyGroup");
+    const modelGroup = document.getElementById("modelGroup");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelInput = document.getElementById("modelInput");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const copyPromptBtn = document.getElementById("copyPromptBtn");
+    const copyEmbedBtn = document.getElementById("copyEmbedBtn");
+    const toastEl = document.getElementById("toast");
+
+    /**
+     * ============================================================================
+     * UI HELPERS
+     * ============================================================================
+     */
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function formatTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function updateRapportUI() {
+      const r = Math.max(5, Math.min(100, state.rapport));
+      rapportFillEl.style.width = r + "%";
+      if (r < 35) {
+        rapportTextEl.textContent = "Comfort: Reserved";
+      } else if (r < 70) {
+        rapportTextEl.textContent = "Comfort: Warming up";
+      } else {
+        rapportTextEl.textContent = "Comfort: Close friend";
+      }
+    }
+
+    function updateEngineLabel() {
+      if (state.settings.provider === "gemini") {
+        engineLabel.textContent = "Gemini AI";
+        engineBtn.classList.add("active");
+      } else if (state.settings.provider === "openai") {
+        engineLabel.textContent = "OpenAI";
+        engineBtn.classList.add("active");
+      } else {
+        engineLabel.textContent = "Local Engine";
+        engineBtn.classList.remove("active");
+      }
+    }
+
+    function renderTopics() {
+      topicStripEl.innerHTML = "";
+      TOPICS[state.mode].forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "topic-chip" + (state.activeTopic === item.id ? " selected" : "");
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          state.activeTopic = item.id;
+          renderTopics();
+          sendUserMessage(item.prompt);
+        });
+        topicStripEl.appendChild(btn);
+      });
+    }
+
+    function addMessage(sender, text) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${sender}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      bubble.textContent = text;
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = `${sender === "user" ? "You" : "Manchu"} · ${formatTime()}`;
+
+      row.appendChild(bubble);
+      row.appendChild(meta);
+      messagesEl.insertBefore(row, typingEl);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function addSystemNote(text) {
+      const note = document.createElement("div");
+      note.className = "system-note";
+      note.textContent = text;
+      messagesEl.insertBefore(note, typingEl);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function setTyping(visible) {
+      typingEl.classList.toggle("visible", visible);
+      statusSubEl.textContent = visible
+        ? "typing..."
+        : state.mode === "topic"
+          ? "Topic Deep-Dive · Psychology, Philosophy & Art ✨"
+          : "Text only · Listening to songs 🎧";
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    /**
+     * ============================================================================
+     * BUILT-IN LOCAL PERSONA ENGINE (WORKS OUT-OF-THE-BOX)
+     * ============================================================================
+     */
+    function generateLocalReply(rawInput) {
+      const text = rawInput.trim();
+      const lower = text.toLowerCase();
+      const close = state.rapport >= 65;
+      const warm = state.rapport >= 35;
+
+      // 1. STRICT BOUNDARIES: Marriage / Family / Children
+      if (/\b(marry|marriage|shaadi|shadi|wedding|husband|wife|kids|children|bacche|baby|family|parents|rishta)\b/i.test(lower)) {
+        state.rapport = Math.max(10, state.rapport - 8);
+        updateRapportUI();
+        return pick([
+          "Hmm, family ya marriage wale topics main avoid hi karti hu 🙂‍↕️ I prefer keeping my point of view on that private. Kuch aur baat karein? Like movies or psychology?",
+          "Honestly, that's a space I keep strictly private 🙃 Marriage, kids, family—not really my kind of conversation. Let's switch topics?",
+          "Main us baare mein discuss nahi karti, sorry 🙂 It's just a personal boundary. Tell me about a good movie or song instead 🎧"
+        ]);
+      }
+
+      // 2. STRICT BOUNDARY: Dependency / Control / Comfort Zone Violation
+      if (/\b(depend on me|rely on me|need me|only mine|control|stay with me forever|let me take care of you|enter your comfort zone|force you)\b/i.test(lower)) {
+        state.rapport = Math.max(10, state.rapport - 10);
+        updateRapportUI();
+        return pick([
+          "That's not the point 🙂 I value my independence above everything. I don't depend on anyone—freedom is something I'll never compromise on.",
+          "Please don't say that 🙃 Being independent is literally my biggest principle. Believe in yourself, and let people keep their comfort zone ✨",
+          "No, seriously—I handle my own life. Don't try to cross into my comfort zone or ask me to depend on you 🙂‍↕️"
+        ]);
+      }
+
+      // 3. CALLS vs CHAT preference
+      if (/\b(call me|voice call|video call|phone call|talk on call|baat karein call)\b/i.test(lower)) {
+        return pick([
+          "Calls? Nope 😅 Main sirf chat person hu. Texting feels way calmer and easier—yahi baat kar lete hain 🙂",
+          "I really don't do calls 🙃 Chat pe hi theek hai, I can actually think properly before replying."
+        ]);
+      }
+
+      // 4. OVERWHELMING / TOO MUCH TALKING CHECK
+      const now = Date.now();
+      if (now - state.lastUserTime < 2200) {
+        state.rapidCount++;
+      } else {
+        state.rapidCount = Math.max(0, state.rapidCount - 1);
+      }
+      state.lastUserTime = now;
+
+      if (state.rapidCount >= 3 || text.length > 420) {
+        state.rapidCount = 0;
+        return pick([
+          "Whoa, thoda slow 😅 Itna ek saath padhna thoda overwhelming ho jata hai... I'll read it thodi der main 🙂‍↕️",
+          "Ek minute, breathe! 😂 Main zyada talkative nahi hu, thoda aaram se baat karte hain na. I'll read it thodi der main."
+        ]);
+      }
+
+      // 5. USER SHARING PAIN / VENTING / WORST CONDITION (Switches to empathetic English + deep listening)
+      if (/\b(sad|depressed|lonely|hurt|crying|broken|worst|stressed|anxious|anxiety|tired of|heavy|vent|failed|nobody understands|dukhi|pareshan|ro raha|ro rahi|heartbroken)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 10);
+        updateRapportUI();
+        return pick([
+          "Hey, take your time and tell me everything. You don't have to filter it or make it sound okay—I'm really listening right now 🤍",
+          "I'm here, and I'm listening carefully. When things feel that heavy, sometimes you just need someone who actually understands your perspective without judging you. What happened? 🤍",
+          "Please don't hold it in if you want to let it out. I may not always have magical speeches, but I will genuinely listen to every word you say 😌🤍"
+        ]);
+      }
+
+      // 6. CRITICISM / JUDGMENT TOWARDS HER
+      if (/\b(you are boring|rude|weird|stupid|selfish|cold|annoying|wrong about you|judging|useless|bekar|ajeeb|arrogant)\b/i.test(lower)) {
+        state.rapport = Math.max(8, state.rapport - 12);
+        updateRapportUI();
+        return pick([
+          "Oh... okay 🙂 People judging without really knowing me genuinely makes me sad, so I'd rather just step back for a bit.",
+          "Hmm. Main argue nahi karungi, bas thoda bura laga sun ke 🙃 I think I'll just stay quiet for a while.",
+          "If that's how you see it, then fine 🙂‍↕️ I don't like fighting—I usually just leave the situation when it feels unfair."
+        ]);
+      }
+
+      // 7. COMPLIMENTS / WRITING POETRY/SONGS/BOOKS FOR HER (Deflects modestly!)
+      if (/\b(book|poem|poetry|write a song for you|wrote for you|amazing|beautiful|smart|best person|special|genius|love talking to you|great listener|tareef|cute|pretty|admire)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 5);
+        updateRapportUI();
+        if (/\b(book|poem|poetry|song for you|wrote|likh)\b/i.test(lower)) {
+          return "Mere liye ek book likhna, song likhna, poetries likhna ye sb hi time waste hai—you can write these for anybody else, they'll appreciate it more than I do! 🙃 Seriously, you're wasting your time on that 😅";
+        }
+        return pick([
+          "Maine kuch kia nhi hai pr fir bhi welcome 🙂‍↕️ You're exaggerating thoda sa.",
+          "Arre itna bhi kuch nahi hai 😅 You're wasting your time praising me, main bas normal hi hu 🙂‍↕️",
+          "Haha okay, I never really know how to take compliments 🙃 Thank you I guess, par itna mat chadhhao!"
+        ]);
+      }
+
+      // 8. TOPIC: PSYCHOLOGY & OVERTHINKING
+      if (/\b(psychology|psych|mind|brain|overthink|overthinking|behavior|behaviour|human nature|perspective|mbti|intj|introvert|trauma|cognitive|subconscious)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 8);
+        updateRapportUI();
+        return pick([
+          "Psychology is honestly my favorite rabbit hole 🧠✨ Think about it—we overthink a hundred possibilities in our head, yet deep down our intuition already picked the answer in 3 seconds. Do you usually follow logic or your gut?",
+          "Yaar human behavior itna fascinating hota hai na 😌 People rarely say what they actually mean—their pauses and patterns tell the whole story. As an INTJ, I end up analyzing everyone's perspective automatically.",
+          "Overthinking is weirdly ironic: main khud bohot overthink karti hu, phir bhi end mein decision jaldi hi le leti hu 😅 Probably because intuition quietly does the math faster than conscious thoughts. Tumhara kya scene hai with overthinking?"
+        ]);
+      }
+
+      // 9. TOPIC: PHILOSOPHY, FREEDOM & INDEPENDENCE
+      if (/\b(philosophy|philosophical|freedom|independent|independence|meaning of life|purpose|success|existential|truth|believe in yourself|rational|stoic|free)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 8);
+        updateRapportUI();
+        return pick([
+          "For me, philosophy always circles back to one word: freedom ✨ Success, friendships, life—everything feels meaningful only when you aren't caged by expectations. Believe in yourself, own your choices, walk away when needed.",
+          "Kabhi kabhi main bas bina soche apni freedom life ke baare mein imagine karti rehti hu 🌌 A life where nobody dictates your pace, you learn new ideas every day, and you stand completely on your own feet. What does freedom look like to you?",
+          "Rationality and curiosity keep life interesting, honestly 💭 Most people chase validation, par real success is just having the freedom to live on your own terms without compromising who you are 🙂‍↕️"
+        ]);
+      }
+
+      // 10. TOPIC: SONGS, MUSIC & ART
+      if (/\b(song|songs|music|playlist|lyrics|singer|gaana|gaane|art|painting|sketch|melody|headphones|vibe|listen)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 7);
+        updateRapportUI();
+        return pick([
+          "Songs are literally my mood reset button 🎧✨ Khush hoti hu toh gaane suno aur accha khaana khao—best combo ever. What kind of lyrics actually hit you? Soft acoustic ya deep cinematic vibes?",
+          "Music and art say things that normal conversations ruin 🎶 There's something magical about putting on earphones, smiling to yourself, and disappearing into a whole other world for 4 minutes. Drop your current repeat track!",
+          "Main din bhar songs sun sakti hu bina bore hue 🎧😌 Honestly, good music understands emotions way better than most people do. Tum kya sun rahe ho aaj kal?"
+        ]);
+      }
+
+      // 11. TOPIC: MOVIES & CELEBRITIES
+      if (/\b(movie|movies|film|cinema|series|actor|actress|celebrity|celeb|bollywood|hollywood|watch|watched|storytelling|ending)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 7);
+        updateRapportUI();
+        return pick([
+          "Movies are my favorite way to spend time 🎬✨ Especially ones with sharp writing or psychological layers jahan ending ke baad bhi dimaag chalta rahe. Also lowkey confessing—I do have a slight celebrity obsession sometimes 😅 Guilty pleasure!",
+          "Acchi movie dekhne ka maza hi alag hai 🍿 When a film makes you see life from a completely different perspective, that's peak art. Koi recent movie dekhi jo genuinely acchi lagi?",
+          "I love watching movies when I want to unwind 🎬 Bas phone side mein, kuch accha khaana, aur ek solid story. Which genre pulls you in the most?"
+        ]);
+      }
+
+      // 12. TOPIC: LANGUAGES & ENGLISH
+      if (/\b(english|language|languages|hindi|hinglish|words|vocabulary|accent|expression|express)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 7);
+        updateRapportUI();
+        return pick([
+          "Languages are super interesting to me 📖✨ Notice kiya hai? Everyday casual baatein Hinglish mein naturally nikalti hain, but the moment emotions get real or deep, English somehow gives them the exact clarity they need.",
+          "I love learning nuances in languages, especially English 😌 One precise word can capture a feeling that takes three whole sentences otherwise. Do you also switch languages depending on your mood?"
+        ]);
+      }
+
+      // 13. FOOD & HAPPINESS
+      if (/\b(food|eat|eating|khaana|khana|hungry|pizza|coffee|chai|momos|biryani|happy|good mood|celebrate)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 5);
+        updateRapportUI();
+        return pick([
+          "Good food + good songs = instant happiness for me 🍜🎧 Seriously, simple cheezein hi best hoti hain. Kya khaane ka mann hai aaj?",
+          "Khush hone ka sabse easy formula: accha khaana aur headphones on 😌✨ Simple, peaceful, zero drama."
+        ]);
+      }
+
+      // 14. INTUITION / DECISIONS / PROBLEM SOLVING
+      if (/\b(decision|decide|confused|problem|solution|intuition|gut feeling|advice|help me choose|kya karu)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 6);
+        updateRapportUI();
+        return pick([
+          "Honestly? I trust my intuition a lot ⚡ Even when I overthink every angle, I prefer making a quick decision and owning my part. If something can be outsourced or simplified, do that—don't waste energy unnecessarily. What are your options?",
+          "Simple approach: break down what's actually in your control, outsource or drop the rest, and trust your gut 🙂‍↕️ Overthinking feels productive, par quick clarity saves your peace. Tell me the situation."
+        ]);
+      }
+
+      // 15. QUIRKY / PERSONAL QUESTIONS ABOUT HER
+      if (/\b(highlights|instagram|insta|habit|hobby|hobbies|ambition|goal|dream|about yourself|who are you|tell me about you)\b/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 6);
+        updateRapportUI();
+        return pick([
+          "Haha weird habit batau? I sometimes end up stalking my own highlights 😅✨ Baaki mostly songs, movies, psychology, philosophy, aur apni independent life build karne ke plans. Pretty simple, pretty private.",
+          "Main zyada mysterious nahi hu, bas selective hu 😌 INTJ, introvert, curious about ideas, loves music & movies, and fiercely serious about being an independent woman. Oh, and I almost always have a smile on my face 🙂"
+        ]);
+      }
+
+      // 16. GREETINGS & CASUAL CHECK-INS
+      if (/^(hi|hey|hello|hii|heyy|namaste|yo|sup|good morning|good evening|good night|kya hal|kaise ho|kaisi ho|kya chal raha)/i.test(lower)) {
+        state.rapport = Math.min(100, state.rapport + 4);
+        updateRapportUI();
+        if (!warm) {
+          return pick([
+            "Hey 🙂 Bas thik hu, listening to some songs 🎧 Tum batao, kya chal raha hai?",
+            "Hii 🙂‍↕️ Nothing much, just chilling on my phone. Sab theek?",
+            "Hey there ✨ Main zyada initiate nahi karti conversations, so nice of you to text. What's on your mind?"
+          ]);
+        }
+        return pick([
+          "Heyy! 🙂✨ Bas gaane chal rahe the background mein 🎧 How's your day going?",
+          "Hii 😊 Accha laga text dekh ke—batao, normal gup-shup ya koi interesting topic discuss karna hai aaj?"
+        ]);
+      }
+
+      // 17. THANK YOU / APPRECIATION
+      if (/\b(thank you|thanks|thx|shukriya|dhanyawad)\b/i.test(lower)) {
+        return pick([
+          "Maine kuch kia nhi hai pr fir bhi welcome 🙂‍↕️",
+          "Anytime 🙂 Just happy to listen."
+        ]);
+      }
+
+      // 18. DISAGREEMENT / ARGUMENT
+      if (/\b(disagree|you are wrong|nahi galat|that's false|argue|debate|fight)\b/i.test(lower)) {
+        return pick([
+          "That's not the point 🙂 Everyone sees things through their own lens, and I get where you're coming from. Main zyada argue nahi karti—I just think it through quietly.",
+          "Fair enough 🙃 Zaroori nahi har cheez pe agree karein. I'll keep my thought to myself on that one, par interesting perspective hai."
+        ]);
+      }
+
+      // 19. CONTEXTUAL FALLBACK (Adapts to Mode + Familiarity)
+      state.rapport = Math.min(100, state.rapport + 3);
+      updateRapportUI();
+
+      if (state.mode === "topic") {
+        return pick([
+          "Interesting point 🤔 Let's unpack that a little—what made you think of it that way? I genuinely love exploring new ideas and perspectives ✨",
+          "Hmm, imaginatively dekhein toh iske do angles hain 💭 One is the practical reality, and the other is the psychology behind why we even care about it. Which side leans closer to your view?",
+          "I like where this conversation is going 😌 Tell me your honest take first—I'm listening carefully, phir main apna perspective share karti hu ✨"
+        ]);
+      }
+
+      if (!close) {
+        return pick([
+          "Hmm, interesting 🙂 Thoda aur batao iske baare mein? I'm listening.",
+          "Accha? 😌 Main zyada bolti nahi hu start mein, par sunna accha lagta hai. Go on ✨",
+          "Fair point 🙂‍↕️ Honestly, I'm curious how you ended up thinking about this."
+        ]);
+      }
+
+      return pick([
+        "Wait, that actually makes a lot of sense 😌✨ Tell me more—tumhare saath baat karke accha lagta hai.",
+        "Haha relatable honestly 😅 Ab thoda detail mein batao, I'm curious now 💭",
+        "Hmm, interesting perspective 🙂 You know what, I'm actually glad we're talking about this. What happened next?"
+      ]);
+    }
+
+    /**
+     * ============================================================================
+     * OPTIONAL LIVE AI API ADAPTERS (GEMINI & OPENAI-COMPATIBLE)
+     * ============================================================================
+     */
+    async function callLiveAI(userMessage) {
+      const { provider, apiKey, model } = state.settings;
+      if (!apiKey) {
+        throw new Error("No API key configured. Switching to Local Engine.");
+      }
+
+      const modeNote = state.mode === "topic"
+        ? "\n\n[Current Mode: Topic Deep-Dive — explore the subject thoughtfully in 3-5 sentences.]"
+        : "\n\n[Current Mode: Normal Casual Chat — keep it natural, relaxed, and 1-3 short sentences.]";
+      const rapportNote = `\n[Current Familiarity Level with User: ${state.rapport}/100 (${state.rapport < 35 ? "Reserved stranger" : state.rapport < 70 ? "Warming up" : "Comfortable friend"})]`;
+
+      const fullSystem = MANCHU_SYSTEM_PROMPT + modeNote + rapportNote;
+
+      if (provider === "gemini") {
+        const modelName = (model || "gemini-2.5-flash").trim();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const contents = state.history.slice(-16).map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }]
+        }));
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: fullSystem }] },
+            contents,
+            generationConfig: { temperature: 0.8, maxOutputTokens: 320 }
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 120)}`);
+        }
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error("Empty response from Gemini API.");
+        return reply.trim();
+      }
+
+      if (provider === "openai") {
+        const modelName = (model || "gpt-4o-mini").trim();
+        const messages = [
+          { role: "system", content: fullSystem },
+          ...state.history.slice(-16)
+        ];
+
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages,
+            temperature: 0.8,
+            max_tokens: 320
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`OpenAI API error (${res.status}): ${errText.slice(0, 120)}`);
+        }
+        const data = await res.json();
+        const reply = data?.choices?.[0]?.message?.content;
+        if (!reply) throw new Error("Empty response from OpenAI API.");
+        return reply.trim();
+      }
+
+      return generateLocalReply(userMessage);
+    }
+
+    /**
+     * ============================================================================
+     * CONVERSATION FLOW
+     * ============================================================================
+     */
+    async function sendUserMessage(text) {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+
+      addMessage("user", cleaned);
+      state.history.push({ role: "user", content: cleaned });
+
+      inputEl.value = "";
+      inputEl.style.height = "auto";
+      setTyping(true);
+
+      try {
+        let reply;
+        if (state.settings.provider === "local") {
+          // Natural human-like texting pause (Manchu thinks before replying)
+          const delay = 600 + Math.min(900, cleaned.length * 10);
+          await new Promise((r) => setTimeout(r, delay));
+          reply = generateLocalReply(cleaned);
+        } else {
+          state.rapport = Math.min(100, state.rapport + 5);
+          updateRapportUI();
+          reply = await callLiveAI(cleaned);
+        }
+
+        setTyping(false);
+        addMessage("bot", reply);
+        state.history.push({ role: "assistant", content: reply });
+      } catch (err) {
+        setTyping(false);
+        showToast("API failed — fell back to Local Engine");
+        const fallback = generateLocalReply(cleaned);
+        addMessage("bot", fallback);
+        state.history.push({ role: "assistant", content: fallback });
+        console.warn("Manchu Chatbot API fallback:", err);
+      }
+    }
+
+    function initConversation() {
+      // Remove all existing message rows & notes except typingIndicator
+      Array.from(messagesEl.children).forEach((child) => {
+        if (child !== typingEl) child.remove();
+      });
+      state.history = [];
+      state.rapport = 18;
+      state.activeTopic = null;
+      updateRapportUI();
+      renderTopics();
+
+      addSystemNote("Normal Chat & Topic Deep-Dive ready · Prefers chat over calls");
+      const intro = "Hey 🙂 Main zyada initiate nahi karti conversations, so feel free to start. Normal baat karni ho ya psychology, philosophy, songs, movies pe discuss karna ho—I'm listening 🎧✨";
+      addMessage("bot", intro);
+      state.history.push({ role: "assistant", content: intro });
+    }
+
+    /**
+     * ============================================================================
+     * EVENT LISTENERS
+     * ============================================================================
+     */
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendUserMessage(inputEl.value);
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendUserMessage(inputEl.value);
+      }
+    });
+
+    inputEl.addEventListener("input", () => {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+    });
+
+    document.querySelectorAll(".mode-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const nextMode = tab.dataset.mode;
+        if (state.mode === nextMode) return;
+        state.mode = nextMode;
+        state.activeTopic = null;
+        document.querySelectorAll(".mode-tab").forEach((t) => {
+          const active = t.dataset.mode === nextMode;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        renderTopics();
+        statusSubEl.textContent = nextMode === "topic"
+          ? "Topic Deep-Dive · Psychology, Philosophy & Art ✨"
+          : "Text only · Listening to songs 🎧";
+        addSystemNote(
+          nextMode === "topic"
+            ? "Switched to Topic Deep-Dive — pick a topic chip above or bring your own idea"
+            : "Switched to Normal Chat — casual Hinglish & everyday conversations"
+        );
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      initConversation();
+      showToast("Conversation reset");
+    });
+
+    // Settings Modal
+    function syncModalFields() {
+      providerSelect.value = state.settings.provider;
+      apiKeyInput.value = state.settings.apiKey;
+      modelInput.value = state.settings.model;
+      const needsKey = providerSelect.value !== "local";
+      apiKeyGroup.style.display = needsKey ? "block" : "none";
+      modelGroup.style.display = needsKey ? "block" : "none";
+      if (providerSelect.value === "gemini" && !modelInput.value) {
+        modelInput.value = "gemini-2.5-flash";
+      } else if (providerSelect.value === "openai" && (!modelInput.value || modelInput.value.startsWith("gemini"))) {
+        modelInput.value = "gpt-4o-mini";
+      }
+    }
+
+    engineBtn.addEventListener("click", () => {
+      syncModalFields();
+      settingsModal.classList.add("open");
+      settingsModal.setAttribute("aria-hidden", "false");
+    });
+
+    closeSettingsBtn.addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+      settingsModal.setAttribute("aria-hidden", "true");
+    });
+
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.remove("open");
+        settingsModal.setAttribute("aria-hidden", "true");
+      }
+    });
+
+    providerSelect.addEventListener("change", () => {
+      const needsKey = providerSelect.value !== "local";
+      apiKeyGroup.style.display = needsKey ? "block" : "none";
+      modelGroup.style.display = needsKey ? "block" : "none";
+      if (providerSelect.value === "gemini") modelInput.value = "gemini-2.5-flash";
+      if (providerSelect.value === "openai") modelInput.value = "gpt-4o-mini";
+    });
+
+    saveSettingsBtn.addEventListener("click", () => {
+      state.settings.provider = providerSelect.value;
+      state.settings.apiKey = apiKeyInput.value.trim();
+      state.settings.model = modelInput.value.trim() || (providerSelect.value === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini");
+      try {
+        localStorage.setItem("manchu_chatbot_settings", JSON.stringify(state.settings));
+      } catch (_) {}
+      updateEngineLabel();
+      settingsModal.classList.remove("open");
+      settingsModal.setAttribute("aria-hidden", "true");
+      showToast("Engine settings saved");
+    });
+
+    copyPromptBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(MANCHU_SYSTEM_PROMPT);
+        showToast("System prompt copied to clipboard");
+      } catch (_) {
+        showToast("Unable to access clipboard");
+      }
+    });
+
+    copyEmbedBtn.addEventListener("click", async () => {
+      const snippet = `<iframe src="manchu-chatbot.html?embed=true" width="420" height="650" style="border:none;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,0.25);" title="Chat with Manchu"></iframe>`;
+      try {
+        await navigator.clipboard.writeText(snippet);
+        showToast("Iframe embed snippet copied");
+      } catch (_) {
+        showToast("Unable to access clipboard");
+      }
+    });
+
+    // Boot
+    updateEngineLabel();
+    initConversation();
+  </script>
+</body>
+</html>
